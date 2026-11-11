@@ -1,0 +1,20 @@
+--disable wrapPropertyBodies
+--disable wrapFunctionBodies
+--disable trailingClosures
+--disable indent
+--disable redundantClosure
+--exclude Vendor
+
+#### rule settings
+--stripunusedargs "closure-only"
+--ifdef "no-indent"
+--self "init-only"
+--disable preferForLoop
+--disable redundantType
+--disable swiftTestingTestCaseNames
+--disable wrapIfExpressionBodies
+--disable wrapIfStatementBodies
+--disable redundantSwiftUIGroup
+--disable extensionAttributes
+--disable repeatedGuard
+--doc-comments preserve

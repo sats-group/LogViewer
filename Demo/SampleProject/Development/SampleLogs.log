@@ -1,0 +1,51 @@
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[91B120B0] Authenticator: using valid OAuthToken
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[B33A68E7] Authenticator: using valid OAuthToken
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[317BBC59] Authenticator: using valid OAuthToken
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[74CDC535] Authenticator: using valid OAuthToken
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} ⏬[91B120B0] returned with status: 200
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} ⏬[74CDC535] returned with status: 200
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} ⏬[317BBC59] returned with status: 200
+[2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} ⏬[B33A68E7] returned with status: 200
+[2026-11-06 11:04:30][👨‍💻DEBUG] {AppLog} Registering base dependencies
+[2026-11-06 11:04:30][👨‍💻DEBUG] {AppLog} Registering user management dependencies
+[2026-11-06 11:04:30][👨‍💻DEBUG] {AppLog} Registering networking dependencies
+[2026-11-06 11:04:30][👨‍💻DEBUG] {AppLog} Registering remote config dependencies
+[2026-11-06 11:04:30][ℹ️INFO] {Marketing Service} Marketing SDK configured and initialized, production environment
+[2026-11-06 11:04:30][ℹ️INFO] {Marketing Service} in-app message presenter installed
+[2026-11-06 11:04:30][👨‍💻DEBUG] {TipKitService} TipKitService: Configuring
+[2026-11-06 11:04:30][ℹ️INFO] {AppLog} == launched app 1.0.0 - 3144
+[2026-11-06 11:04:30][👨‍💻DEBUG] {HealthKitService} ♥ HealthKitService configuring background updates enabled, since 2026-11-06 02:04:30 +0000
+[2026-11-06 11:04:30][ℹ️INFO] {AppLog} Scene Phase changed background -> inactive
+[2026-11-06 11:04:30][☠️ERROR] {HealthKitService} 🔴 HKObserverQuery returned error, Error Domain=com.apple.healthkit Code=5 "Authorization not determined" UserInfo={NSLocalizedDescription=Authorization not determined}.
+[2026-11-06 11:04:30][👨‍💻DEBUG] {LiveActivityService} Feature Flag is off, we don't observe START changes
+[2026-11-06 11:04:30][👨‍💻DEBUG] {LiveActivityService} Feature Flag is off, we don't observe UPDATE changes
+[2026-11-06 11:04:30][👨‍💻DEBUG] {AppLog} == checkCurrentUserInvariant() - Valid logged in user
+[2026-11-06 11:04:30][ℹ️INFO] {AppLog} Scene Phase changed inactive -> active
+[2026-11-06 11:04:30][👨‍💻DEBUG] {Tracking} Track event: session_started - Parameters: ["is_first_launch": "false", "push_permission": "granted", "theme": "dark", "region": "eu"]
+[2026-11-06 11:04:30][👨‍💻DEBUG] {Tracking} Track event: widget_state_checked - Parameters: ["has_home_widget": "false", "region": "eu"]
+[2026-11-12 09:07:30][ℹ️INFO] {Router} 🚌 Presenting sheet feedbackSurvey(id: 0f3c2a6e-1b7d-4c55-9e2a-7d4b8f1a2c33)
+[2026-11-12 09:07:30][👨‍💻DEBUG] {Tracking} Track event: feedback_prompt_shown - Parameters: ["source": "push_notification"]
+[2026-11-12 09:07:30][👨‍💻DEBUG] {Marketing Service} subscribe to content cards
+[2026-11-12 09:07:30][👨‍💻DEBUG] {Networking} ⏫[B4A5CB5C] GET https://api.example.com/app-api/feedback/surveys/0f3c2a6e-1b7d-4c55-9e2a-7d4b8f1a2c33
+[2026-11-12 09:07:30][👨‍💻DEBUG] {Networking} 🔑[B4A5CB5C] Authenticator: using valid OAuthToken
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} ⏬[B4A5CB5C] returned with status: 200
+[2026-11-12 09:07:31][👨‍💻DEBUG] {AppLog} Service configuration step completed: retrying_terms_acceptance
+[2026-11-12 09:07:31][👨‍💻DEBUG] {AppLog} Service configuration step completed: retrying_consent_updates
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} ⏫[A2B6BC23] GET https://api.example.com/app-api/home/feed
+[2026-11-12 09:07:31][ℹ️INFO] {Marketing Service} setting user r4tz9b into marketing SDK. SDK token present: yes
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} ⏫[F2B9BF4C] GET https://api.example.com/app-api/users/v3/k7m2xq/bookings?includeFriends=false
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} 🔑[A2B6BC23] Authenticator: using valid OAuthToken
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} 🔑[F2B9BF4C] Authenticator: using valid OAuthToken
+[2026-11-12 09:07:31][👨‍💻DEBUG] {AppLog} Service configuration step completed: setting_marketing_user_id
+[2026-11-12 09:07:31][👨‍💻DEBUG] {AppLog} Service configuration step completed: checking_notification_authorization
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} ⏬[A2B6BC23] returned with status: 200
+[2026-11-12 09:07:31][👨‍💻DEBUG] {Networking} ⏬[F2B9BF4C] returned with status: 200
+[2026-11-12 09:07:33][👨‍💻DEBUG] {Tracking} Track event: feedback_prompt_closed - Parameters: ["step": "rating"]
+[2026-11-12 09:07:36][ℹ️INFO] {AppLog} Scene Phase changed active -> inactive
+[2026-11-12 09:07:37][ℹ️INFO] {AppLog} Scene Phase changed inactive -> background
+[2026-11-12 09:07:40][ℹ️INFO] {AppLog} Scene Phase changed background -> inactive
+[2026-11-12 09:07:40][👨‍💻DEBUG] {Networking} ⏫[7B8F9F45] GET https://api.example.com/app-api/activity/summary
+[2026-11-12 09:07:40][👨‍💻DEBUG] {Networking} 🔑[7B8F9F45] Authenticator: using valid OAuthToken
+[2026-11-12 09:07:40][👨‍💻DEBUG] {Networking} ⏫[E470F79F] GET https://api.example.com/app-api/users/v3/k7m2xq/bookings?includeFriends=false
+[2026-11-12 09:07:40][👨‍💻DEBUG] {Networking} ⏫[D4BE36AB] GET https://api.example.com/app-api/home/feed
+[2026-11-12 09:07:40][👨‍💻DEBUG] {Networking} 🔑[E470F79F] Authenticator: using valid OAuthToken
