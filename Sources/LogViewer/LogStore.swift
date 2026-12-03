@@ -110,6 +110,11 @@ final class LogStore {
         didSet { refilter() }
     }
 
+    /// Lines the parser discarded in the last load, in source order.
+    private(set) var invalidLines: [InvalidLogLine] = []
+    /// Hides the invalid-lines notice until the next load. The lines stay reachable from the More menu.
+    var isInvalidLinesNoticeDismissed = false
+
     private(set) var loadError: String?
     private(set) var isLoading = false
     /// False until the first load attempt finishes, so the "No Logs" state doesn't flash on launch.
@@ -211,7 +216,8 @@ final class LogStore {
         }
 
         do {
-            let loaded = try await Self.readAndParse(source: source, parser: parser)
+            let result = try await Self.readAndParse(source: source, parser: parser)
+            let loaded = result.entries
             levelCounts = Dictionary(loaded.map { ($0.level, 1) }, uniquingKeysWith: +)
             categoryCounts = Dictionary(loaded.map { ($0.category, 1) }, uniquingKeysWith: +)
             categories = categoryCounts.keys.sorted().map { CategoryItem(name: $0) }
@@ -227,6 +233,8 @@ final class LogStore {
             }
             parsedEntries = loaded
             applySpecialRules()
+            invalidLines = result.invalidLines
+            isInvalidLinesNoticeDismissed = false
             loadError = nil
         } catch {
             loadError = String(describing: error)
@@ -234,9 +242,15 @@ final class LogStore {
     }
 
     @concurrent
-    private nonisolated static func readAndParse(source: LogSource, parser: any LogParser) async throws -> [LogEntry] {
+    private nonisolated static func readAndParse(
+        source: LogSource,
+        parser: any LogParser,
+    ) async throws -> LogParseResult {
         let text = try await source.load()
-        return try parser.parse(text).sorted { ($0.date, $0.lineNumber) < ($1.date, $1.lineNumber) }
+        var result = try parser.parseWithInvalidLines(text)
+        result.entries.sort { ($0.date, $0.lineNumber) < ($1.date, $1.lineNumber) }
+        result.invalidLines.sort { $0.lineNumber < $1.lineNumber }
+        return result
     }
 
     /// Removes all entries from the viewer. The source is not modified.
@@ -244,6 +258,7 @@ final class LogStore {
     func clearLogs() {
         parsedEntries = []
         entries = []
+        invalidLines = []
         categories = []
         categoryCounts = [:]
         levelCounts = [:]
@@ -318,70 +333,5 @@ final class LogStore {
             result.append(LogDaySection(day: currentDay, entries: bucket))
         }
         return result
-    }
-}
-
-/// Saves filter choices in `UserDefaults` under prefixed keys; does nothing when the prefix is `nil`.
-private struct FilterSettings {
-    let userDefaults: UserDefaults
-    let keyPrefix: String?
-
-    private var excludedCategoriesKey: String? {
-        keyPrefix.map { $0 + "excludedCategories" }
-    }
-
-    private var selectedLevelsKey: String? {
-        keyPrefix.map { $0 + "selectedLevels" }
-    }
-
-    private var alwaysShowsSpecialEntriesKey: String? {
-        keyPrefix.map { $0 + "alwaysShowsSpecialEntries" }
-    }
-
-    func loadAlwaysShowsSpecialEntries(default defaultValue: Bool) -> Bool {
-        guard let key = alwaysShowsSpecialEntriesKey else { return defaultValue }
-        return userDefaults.object(forKey: key) as? Bool ?? defaultValue
-    }
-
-    private var specialRulesKey: String? {
-        keyPrefix.map { $0 + "specialEntryRules" }
-    }
-
-    /// The saved rule list, or `nil` if the user never changed it (so the defaults apply).
-    func loadSpecialRules() -> [SpecialEntryRule]? {
-        guard let key = specialRulesKey, let data = userDefaults.data(forKey: key) else { return nil }
-        return try? JSONDecoder().decode([SpecialEntryRule].self, from: data)
-    }
-
-    func saveSpecialRules(_ rules: [SpecialEntryRule]) {
-        guard let key = specialRulesKey, let data = try? JSONEncoder().encode(rules) else { return }
-        userDefaults.set(data, forKey: key)
-    }
-
-    func saveAlwaysShowsSpecialEntries(_ value: Bool) {
-        guard let key = alwaysShowsSpecialEntriesKey else { return }
-        userDefaults.set(value, forKey: key)
-    }
-
-    func loadExcludedCategories() -> Set<String> {
-        guard let key = excludedCategoriesKey else { return [] }
-        return Set(userDefaults.stringArray(forKey: key) ?? [])
-    }
-
-    func saveExcludedCategories(_ categories: Set<String>) {
-        guard let key = excludedCategoriesKey else { return }
-        userDefaults.set(categories.sorted(), forKey: key)
-    }
-
-    func loadSelectedLevels() -> Set<LogLevel> {
-        guard let key = selectedLevelsKey, let names = userDefaults.stringArray(forKey: key) else {
-            return Set(LogLevel.allCases)
-        }
-        return Set(LogLevel.allCases.filter { names.contains($0.name) })
-    }
-
-    func saveSelectedLevels(_ levels: Set<LogLevel>) {
-        guard let key = selectedLevelsKey else { return }
-        userDefaults.set(levels.map(\.name).sorted(), forKey: key)
     }
 }

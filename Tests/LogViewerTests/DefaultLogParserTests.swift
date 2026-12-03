@@ -80,20 +80,41 @@ struct DefaultLogParserTests {
         #expect(entries.first?.specialEntryStyle == nil)
     }
 
+    @Test func plainLinesContinueThePreviousEntry() throws {
+        let text = "[2026-10-20 09:45:54][ℹ️INFO] {Cat} valid\nnot a log line"
+        let result = try parser.parseWithInvalidLines(text)
+        #expect(result.entries.map(\.message) == ["valid\nnot a log line"])
+        #expect(result.entries.first?.rawLine == text)
+        #expect(result.invalidLines.isEmpty)
+    }
+
     @Test(arguments: [
-        "not a log line",
-        "[2026-10-20 09:45:54][TRACE] {Cat} unknown level",
-        "[2026-13-20 09:45:54][ℹ️INFO] {Cat} month 13",
-        "[2026-10-20 09:45:54.][ℹ️INFO] {Cat} empty fraction",
-        "[2026-10-20 09:45:54.12a][ℹ️INFO] {Cat} non-digit fraction",
-        "[2026-10-20 09:45:54][ℹ️INFO] missing category",
+        ("[2026-10-20 09:45:54][TRACE] {Cat} unknown level", InvalidLogLine.Reason.unknownLevel),
+        ("[2026-13-20 09:45:54][ℹ️INFO] {Cat} month 13", .invalidTimestamp),
+        ("[2026-10-20 09:45:54.][ℹ️INFO] {Cat} empty fraction", .invalidTimestamp),
+        ("[2026-10-20 09:45:54.12a][ℹ️INFO] {Cat} non-digit fraction", .invalidTimestamp),
+        ("[2026-10-20 09:45:54][ℹ️INFO] missing category", .missingCategory),
     ])
-    func linesThatDontStartAnEntryContinueThePreviousOne(line: String) throws {
+    func brokenHeaderLinesAreDiscardedAndReported(line: String, reason: InvalidLogLine.Reason) throws {
         let text = "[2026-10-20 09:45:54][ℹ️INFO] {Cat} valid\n" + line
-        let entries = try parser.parse(text)
-        #expect(entries.count == 1)
-        #expect(entries.first?.message == "valid\n" + line)
-        #expect(entries.first?.rawLine == text)
+        let result = try parser.parseWithInvalidLines(text)
+        #expect(result.entries.map(\.message) == ["valid"])
+        #expect(result.invalidLines == [InvalidLogLine(lineNumber: 2, text: line, reason: reason)])
+    }
+
+    @Test func linesAfterABrokenHeaderBelongToTheBrokenEntry() throws {
+        let text = """
+        [2026-10-20 09:45:54][ℹ️INFO] {A} first
+          detail of first
+        [2026-10-20 09:45:55][TRACE] {B} broken
+          detail of broken
+
+        [2026-10-20 09:45:56][ℹ️INFO] {C} third
+        """
+        let result = try parser.parseWithInvalidLines(text)
+        #expect(result.entries.map(\.message) == ["first\n  detail of first", "third"])
+        #expect(result.invalidLines.map(\.lineNumber) == [3, 4])
+        #expect(result.invalidLines.map(\.reason) == [.unknownLevel, .partOfInvalidEntry])
     }
 
     @Test func multiLineEntryRunsUntilTheNextHeader() throws {
@@ -128,17 +149,40 @@ struct DefaultLogParserTests {
         #expect(entries.first?.rawLine == "[2026-10-20 09:45:54][ℹ️INFO] {A} first\n  detail")
     }
 
-    @Test func linesBeforeTheFirstEntryAreSkipped() throws {
-        let text = "  rest of a truncated entry\n}\n[2026-10-20 09:45:54][ℹ️INFO] {Cat} first"
-        let entries = try parser.parse(text)
-        #expect(entries.map(\.lineNumber) == [3])
-        #expect(entries.first?.message == "first")
+    @Test func linesBeforeTheFirstEntryAreReported() throws {
+        let text = "  rest of a truncated entry\n\n}\n[2026-10-20 09:45:54][ℹ️INFO] {Cat} first"
+        let result = try parser.parseWithInvalidLines(text)
+        #expect(result.entries.map(\.lineNumber) == [4])
+        #expect(result.entries.first?.message == "first")
+        #expect(result.invalidLines.map(\.lineNumber) == [1, 3])
+        #expect(result.invalidLines.allSatisfy { $0.reason == .beforeFirstEntry })
     }
 
-    @Test func textWithoutAnyEntryThrows() {
-        #expect(throws: LogParserError.invalidLine(2)) {
-            try parser.parse("\nnot a log line\nstill not one")
+    @Test func textWithoutAnyEntryReportsEveryLine() throws {
+        let result = try parser.parseWithInvalidLines("\nnot a log line\nstill not one")
+        #expect(result.entries.isEmpty)
+        #expect(result.invalidLines.map(\.lineNumber) == [2, 3])
+    }
+
+    @Test func parseReturnsOnlyTheEntries() throws {
+        let entries = try parser.parse("garbage\n[2026-10-20 09:45:54][ℹ️INFO] {Cat} valid")
+        #expect(entries.map(\.message) == ["valid"])
+    }
+
+    @Test func customParsersReportNoInvalidLinesByDefault() throws {
+        struct FixedParser: LogParser {
+            func parse(_: String) throws -> [LogEntry] {
+                []
+            }
         }
+        #expect(try FixedParser().parseWithInvalidLines("anything").invalidLines.isEmpty)
+    }
+
+    @Test func invalidLinesExportIncludesLineNumbersAndReasons() {
+        let export = InvalidLinesExport(lines: [
+            InvalidLogLine(lineNumber: 3, text: "[x][TRACE] {A} broken", reason: .unknownLevel),
+        ])
+        #expect(export.text == "Invalid log lines (1)\n\nLine 3 · Unknown level\n[x][TRACE] {A} broken\n")
     }
 
     @Test func emptyTextHasNoEntries() throws {

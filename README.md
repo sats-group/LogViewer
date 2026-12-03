@@ -53,13 +53,24 @@ LogViewerView(
 
 ## Log format
 
-`DefaultLogParser` reads lines like:
+`DefaultLogParser` reads entries that start with a line like:
 
 ```
 [2026-10-20 09:45:54.123][👨‍💻DEBUG] {Category} Message with an optional [91B120B0] trace ID
 ```
 
+An entry runs until the next such line, so multi-line messages (pretty-printed payloads, error
+details) stay together.
+
+Lines that can't be read are left out of the list instead of failing the whole load. These are
+lines that start like an entry but have a bad timestamp, an unknown level or no category, the lines
+that follow them, and lines before the first entry. When there are any, a small notice above the
+filters says how many. Tapping it (or More → "Invalid Lines…") lists each line with its line number
+and reason, and exports them as a text file for debugging.
+
 For another format, implement `LogParser` (`func parse(_ text: String) throws -> [LogEntry]`).
+To report skipped lines too, also implement `parseWithInvalidLines(_:)`, which returns a
+`LogParseResult` with the entries and `InvalidLogLine`s.
 
 ## Special entry rules
 
