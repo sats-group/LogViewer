@@ -37,6 +37,20 @@ struct FilterSettings {
         userDefaults.set(data, forKey: key)
     }
 
+    private var savedSearchesKey: String? {
+        keyPrefix.map { $0 + "savedSearches" }
+    }
+
+    func loadSavedSearches() -> [SavedSearch] {
+        guard let key = savedSearchesKey, let data = userDefaults.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([SavedSearch].self, from: data)) ?? []
+    }
+
+    func saveSavedSearches(_ searches: [SavedSearch]) {
+        guard let key = savedSearchesKey, let data = try? JSONEncoder().encode(searches) else { return }
+        userDefaults.set(data, forKey: key)
+    }
+
     func saveAlwaysShowsSpecialEntries(_ value: Bool) {
         guard let key = alwaysShowsSpecialEntriesKey else { return }
         userDefaults.set(value, forKey: key)

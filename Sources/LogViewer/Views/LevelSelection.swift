@@ -104,25 +104,7 @@ struct LevelSelection: View {
 
     /// Short description for the filter button, e.g. "All", "Warning+", "Error", "Debug, Error".
     private var summary: String {
-        if selectedLevels == Self.all {
-            return "All"
-        }
-        if selectedLevels.isEmpty {
-            return "None"
-        }
-        if let minimum = selectedLevels.min(by: { $0.severity < $1.severity }),
-           selectedLevels.count > 1,
-           selectedLevels == LogLevel.atLeast(minimum)
-        {
-            return "\(minimum.name)+"
-        }
-        if selectedLevels.count <= 2 {
-            return selectedLevels
-                .sorted { $0.severity < $1.severity }
-                .map(\.name)
-                .joined(separator: ", ")
-        }
-        return "\(selectedLevels.count) of \(LogLevel.allCases.count)"
+        LogLevel.summary(of: selectedLevels)
     }
 }
 

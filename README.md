@@ -81,6 +81,17 @@ add, edit, enable, reorder and delete them. Rules are saved in `UserDefaults`.
 `LogViewerConfiguration.defaultSpecialRules` is the starting list (`[.appLaunch]` by default), used
 until the user changes it. Deleted defaults can be brought back with "Restore Default Rules".
 
+## Saved searches
+
+The bookmark button in the filter bar saves the current filters under a name: search text, categories,
+levels, trace ID and date range. Picking a saved search applies its filters again. While one is
+applied, the button shows its name, and "Edited" once the filters change, with an "Update" item to
+save the changes. "Manage Saved Searches…" lets users rename, update, reorder and delete them.
+
+Categories are stored as "only these" or "hide these", whichever is shorter, so a search like "only
+Networking" keeps hiding categories that only appear in later logs. Saved searches are kept in
+`UserDefaults` under `settingsKeyPrefix`, like the other settings.
+
 ## Demo app
 
 [`Demo/SampleProject.xcodeproj`](Demo) is a small app that shows `LogViewerView` with

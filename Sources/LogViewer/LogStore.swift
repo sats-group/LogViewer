@@ -38,6 +38,15 @@ final class LogStore {
         }
     }
 
+    /// Named filter sets the user saved, in the user's order.
+    var savedSearches: [SavedSearch] {
+        didSet { settings.saveSavedSearches(savedSearches) }
+    }
+
+    /// The saved search applied last. It stays set while the user tweaks filters, so they can update it;
+    /// clearing the filters or deleting the search unsets it.
+    var activeSavedSearchID: SavedSearch.ID?
+
     /// The configuration's default rules, for restoring ones the user deleted.
     let defaultSpecialRules: [SpecialEntryRule]
 
@@ -133,6 +142,7 @@ final class LogStore {
         )
         self.defaultSpecialRules = configuration.defaultSpecialRules
         self.specialRules = settings.loadSpecialRules() ?? configuration.defaultSpecialRules
+        self.savedSearches = settings.loadSavedSearches()
         self.alwaysShowsSpecialEntries = settings.loadAlwaysShowsSpecialEntries(
             default: configuration.alwaysShowsSpecialEntries,
         )
@@ -204,6 +214,7 @@ final class LogStore {
         traceID = nil
         searchText = ""
         clearDateRange()
+        activeSavedSearchID = nil
     }
 
     /// Reads and parses the source. Reading and parsing happen off the main actor.
