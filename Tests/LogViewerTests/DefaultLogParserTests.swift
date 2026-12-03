@@ -53,8 +53,17 @@ struct DefaultLogParserTests {
     ])
     func parsesFractionalSeconds(seconds: String, fraction: Double) throws {
         let entries = try parser.parse("[2026-10-20 09:45:\(seconds)][ℹ️INFO] {Cat} message")
-        let parsed = try #require(entries.first).date
-        #expect(abs(parsed.timeIntervalSince(date("2026-10-20 09:45:54")) - fraction) < 0.000_001)
+        let entry = try #require(entries.first)
+        #expect(abs(entry.date.timeIntervalSince(date("2026-10-20 09:45:54")) - fraction) < 0.000_001)
+        #expect(entry.hasFractionalSeconds == seconds.contains("."))
+    }
+
+    @Test func logTimeShowsMillisecondsOnlyWhenAsked() throws {
+        // The parser and the format both use the current time zone by default.
+        let entries = try DefaultLogParser().parse("[2026-10-20 09:45:54.123][ℹ️INFO] {Cat} message")
+        let date = try #require(entries.first).date
+        #expect(date.formatted(.logTime(milliseconds: true)) == "09:45:54.123")
+        #expect(date.formatted(.logTime(milliseconds: false)) == "09:45:54")
     }
 
     @Test func skipsEmptyLinesAndKeepsLineNumbers() throws {

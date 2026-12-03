@@ -189,13 +189,19 @@ public nonisolated struct DefaultLogParser: LogParser {
         guard fields.count == 4 else {
             return .invalid(.missingCategory)
         }
-        guard let date = parseTimestamp(fields[0], formatter: formatter) else {
+        guard let timestamp = parseTimestamp(fields[0], formatter: formatter) else {
             return .invalid(.invalidTimestamp)
         }
         guard let level = parseLevel(fields[1]) else {
             return .invalid(.unknownLevel)
         }
-        return .header(Header(date: date, level: level, category: fields[2], message: fields[3]))
+        return .header(Header(
+            date: timestamp.date,
+            hasFractionalSeconds: timestamp.hasFractionalSeconds,
+            level: level,
+            category: fields[2],
+            message: fields[3],
+        ))
     }
 
     private func parseLevel(_ text: String) -> LogLevel? {
@@ -216,7 +222,10 @@ public nonisolated struct DefaultLogParser: LogParser {
 
     /// Parses `yyyy-MM-dd HH:mm:ss` with an optional fractional part (e.g. `.123`, up to 9 digits).
     /// The whole-second part must round-trip exactly, so malformed dates are rejected.
-    private func parseTimestamp(_ text: String, formatter: DateFormatter) -> Date? {
+    private func parseTimestamp(
+        _ text: String,
+        formatter: DateFormatter,
+    ) -> (date: Date, hasFractionalSeconds: Bool)? {
         let parts = text.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
         let wholeSeconds = String(parts[0])
 
@@ -227,7 +236,7 @@ public nonisolated struct DefaultLogParser: LogParser {
         }
 
         guard parts.count == 2 else {
-            return date
+            return (date, false)
         }
 
         let digits = parts[1]
@@ -238,12 +247,13 @@ public nonisolated struct DefaultLogParser: LogParser {
         else {
             return nil
         }
-        return date.addingTimeInterval(fraction)
+        return (date.addingTimeInterval(fraction), true)
     }
 }
 
 private nonisolated struct Header {
     let date: Date
+    let hasFractionalSeconds: Bool
     let level: LogLevel
     let category: String
     /// The message text on the header line itself.
@@ -276,6 +286,7 @@ private nonisolated struct PendingEntry {
             lineNumber: lineNumber,
             rawLine: lines.joined(separator: "\n"),
             date: header.date,
+            hasFractionalSeconds: header.hasFractionalSeconds,
             level: header.level,
             category: header.category,
             message: message,
