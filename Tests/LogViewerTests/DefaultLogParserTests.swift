@@ -88,11 +88,78 @@ struct DefaultLogParserTests {
         "[2026-10-20 09:45:54.12a][ℹ️INFO] {Cat} non-digit fraction",
         "[2026-10-20 09:45:54][ℹ️INFO] missing category",
     ])
-    func rejectsInvalidLines(line: String) {
+    func linesThatDontStartAnEntryContinueThePreviousOne(line: String) throws {
         let text = "[2026-10-20 09:45:54][ℹ️INFO] {Cat} valid\n" + line
-        #expect(throws: LogParserError.invalidLine(2)) {
-            try parser.parse(text)
+        let entries = try parser.parse(text)
+        #expect(entries.count == 1)
+        #expect(entries.first?.message == "valid\n" + line)
+        #expect(entries.first?.rawLine == text)
+    }
+
+    @Test func multiLineEntryRunsUntilTheNextHeader() throws {
+        let text = """
+        [2026-11-10 09:19:11][👨‍💻DEBUG] {Push} Remote notification: RemoteNotification {
+            title: Hello World
+
+            body: This is test
         }
+        [2026-11-10 09:19:12][ℹ️INFO] {Router} next entry
+        """
+        let entries = try parser.parse(text)
+
+        #expect(entries.map(\.lineNumber) == [1, 6])
+        #expect(entries.map(\.category) == ["Push", "Router"])
+        let first = try #require(entries.first)
+        #expect(first.message == """
+        Remote notification: RemoteNotification {
+            title: Hello World
+
+            body: This is test
+        }
+        """)
+        #expect(first.rawLine == text.components(separatedBy: "\n").prefix(5).joined(separator: "\n"))
+        #expect(entries.last?.message == "next entry")
+    }
+
+    @Test func trailingBlankLinesAreNotPartOfTheEntry() throws {
+        let text = "[2026-10-20 09:45:54][ℹ️INFO] {A} first\n  detail\n\n  \n[2026-10-20 09:45:55][ℹ️INFO] {B} second\n\n"
+        let entries = try parser.parse(text)
+        #expect(entries.map(\.message) == ["first\n  detail", "second"])
+        #expect(entries.first?.rawLine == "[2026-10-20 09:45:54][ℹ️INFO] {A} first\n  detail")
+    }
+
+    @Test func linesBeforeTheFirstEntryAreSkipped() throws {
+        let text = "  rest of a truncated entry\n}\n[2026-10-20 09:45:54][ℹ️INFO] {Cat} first"
+        let entries = try parser.parse(text)
+        #expect(entries.map(\.lineNumber) == [3])
+        #expect(entries.first?.message == "first")
+    }
+
+    @Test func textWithoutAnyEntryThrows() {
+        #expect(throws: LogParserError.invalidLine(2)) {
+            try parser.parse("\nnot a log line\nstill not one")
+        }
+    }
+
+    @Test func emptyTextHasNoEntries() throws {
+        #expect(try parser.parse("").isEmpty)
+        #expect(try parser.parse("\n  \n").isEmpty)
+    }
+
+    @Test func traceIDComesFromTheHeaderLineOnly() throws {
+        let text = """
+        [2026-10-20 09:45:54][ℹ️INFO] {Cat} no trace here
+            payload with [91B120B0] inside
+        """
+        let entries = try parser.parse(text)
+        #expect(entries.first?.traceID == nil)
+    }
+
+    @Test func windowsLineEndingsAreOneLineBreak() throws {
+        let text = "[2026-10-20 09:45:54][ℹ️INFO] {A} first\r\n  detail\r\n[2026-10-20 09:45:55][ℹ️INFO] {B} second"
+        let entries = try parser.parse(text)
+        #expect(entries.map(\.lineNumber) == [1, 3])
+        #expect(entries.first?.message == "first\n  detail")
     }
 
     @Test func previewSampleParses() throws {

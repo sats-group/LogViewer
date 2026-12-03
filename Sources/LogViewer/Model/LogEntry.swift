@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// One parsed log line.
+/// One parsed log entry: a header line plus any continuation lines that follow it.
 public nonisolated struct LogEntry: Identifiable, Sendable {
-    /// 1-based line number in the source text; unique per entry.
+    /// 1-based line number of the entry's header line in the source text; unique per entry.
     public let lineNumber: Int
-    /// The original, unparsed line. Used for copying and sharing.
+    /// The original, unparsed text of the entry, including continuation lines. Used for copying and sharing.
     public let rawLine: String
     public let date: Date
     public let level: LogLevel
     public let category: String
     public let message: String
-    /// Identifier tying related entries together (e.g. a network request), if the line has one.
+    /// Identifier tying related entries together (e.g. a network request), if the header line has one.
     public let traceID: String?
     /// Set when the entry matched a ``SpecialEntryRule``; such entries render as a divider.
     public let specialEntryStyle: SpecialEntryStyle?
