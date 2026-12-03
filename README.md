@@ -120,3 +120,7 @@ Format and lint (configured by `.swiftformat` and `.swiftlint.yml`):
 ```bash
 swiftformat . && swiftlint
 ```
+
+## License
+
+LogViewer is available under the MIT license. See [LICENSE](LICENSE) for details.
