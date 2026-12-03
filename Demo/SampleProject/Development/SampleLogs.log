@@ -1,3 +1,11 @@
+[2026-10-20 09:29:36][👨‍💻DEBUG] {LiveActivityService} Feature Flag is off, we don't observe START changes
+[2026-10-20 09:29:36][👨‍💻DEBUG] {LiveActivityService} Feature Flag is off, we don't observe UPDATE changes
+[2026-10-20 09:29:36][👨‍💻DEBUG] {AppLog} == checkCurrentUserInvariant() - Valid logged in user
+[2026-10-20 09:29:36][ℹ️INFO] {AppLog} Scene Phase changed inactive -> active
+[2026-10-20 09:29:37][👨‍💻DEBUG] {Marketing Service} register for remote notifications
+[2026-10-20 09:29:49][☠️ERROR] {Networking} 🔴 [5DC39085] Request failed GET https://api.example.com/app-api/home/feed: Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=https://api.example.com/app-api/home/feed, NSErrorFailingURLKey=https://api.example.com/app-api/home/feed, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+    "LocalDataTask <3E9B1C47-8A2D-4F60-B5E1-6C7D9A0F2B84>.<10>"
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <3E9B1C47-8A2D-4F60-B5E1-6C7D9A0F2B84>.<10>, NSLocalizedDescription=cancelled}
 [2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[91B120B0] Authenticator: using valid OAuthToken
 [2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[B33A68E7] Authenticator: using valid OAuthToken
 [2026-10-20 09:45:54][👨‍💻DEBUG] {Networking} 🔑[317BBC59] Authenticator: using valid OAuthToken
@@ -23,6 +31,26 @@
 [2026-11-06 11:04:30][ℹ️INFO] {AppLog} Scene Phase changed inactive -> active
 [2026-11-06 11:04:30][👨‍💻DEBUG] {Tracking} Track event: session_started - Parameters: ["is_first_launch": "false", "push_permission": "granted", "theme": "dark", "region": "eu"]
 [2026-11-06 11:04:30][👨‍💻DEBUG] {Tracking} Track event: widget_state_checked - Parameters: ["has_home_widget": "false", "region": "eu"]
+[2026-11-10 09:19:11][👨‍💻DEBUG] {Remote Notifications} Remote notification: RemoteNotification {
+    title: Hello World
+    subtitle:
+    body: This is test
+    action: com.apple.UNNotificationDefaultActionIdentifier
+    category:
+    userInfo: [
+        "deepLink": "app://feedback-survey/0f3c2a6e-1b7d-4c55-9e2a-7d4b8f1a2c33",
+        "gcm.message_id":
+        "aps": {
+            alert =     {
+                body = "This is test";
+                title = "Hello World";
+            };
+            "mutable-content" = 1;
+        },
+        "sender.id": 100000000001
+    ]
+}
+[2026-11-11 14:40:32][👨‍💻DEBUG] {Remote Notifications} got app link AppLink(destination: Navigation.UnifiedDestination.sheetDestination(Navigation.SheetDestination.feedbackSurvey(id: 0f3c2a6e-1b7d-4c55-9e2a-7d4b8f1a2c33)), trackingEvent: Optional(AppTracking.TrackingEvent(eventName: "feedback_prompt_shown", parameters: ["source": "push_notification"])), availability: Navigation.AppLinkAvailability.authenticated)
 [2026-11-12 09:07:30][ℹ️INFO] {Router} 🚌 Presenting sheet feedbackSurvey(id: 0f3c2a6e-1b7d-4c55-9e2a-7d4b8f1a2c33)
 [2026-11-12 09:07:30][👨‍💻DEBUG] {Tracking} Track event: feedback_prompt_shown - Parameters: ["source": "push_notification"]
 [2026-11-12 09:07:30][👨‍💻DEBUG] {Marketing Service} subscribe to content cards
