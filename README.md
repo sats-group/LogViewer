@@ -41,6 +41,9 @@ Sources:
 Sources that can delete (`.file` and `.custom` with `delete:`) add "Delete Original Logs…" to the More menu,
 behind a confirmation. `.file` empties the file rather than removing it, so an open logger keeps working.
 
+"Import Log File…" in the More menu shows the logs from a file the user picks instead of the source's.
+The original logs aren't changed; "Show Original Logs" switches back.
+
 ## Configuration
 
 ```swift

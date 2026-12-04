@@ -18,7 +18,16 @@ struct LogDaySection: Identifiable {
 /// Loads, filters and orders the entries shown by ``LogViewerView``.
 @Observable
 final class LogStore {
-    private let source: LogSource
+    /// The source the viewer was created with.
+    private let originalSource: LogSource
+    /// Logs from a file the user imported, shown in place of the original source until they switch back.
+    private var importedSource: LogSource?
+    /// Name of the imported file being shown, or `nil` when showing the original logs.
+    private(set) var importedFileName: String?
+
+    private var source: LogSource {
+        importedSource ?? originalSource
+    }
     private let parser: any LogParser
     private let settings: FilterSettings
 
@@ -134,7 +143,7 @@ final class LogStore {
     private(set) var sections: [LogDaySection] = []
 
     init(source: LogSource, configuration: LogViewerConfiguration) {
-        self.source = source
+        self.originalSource = source
         self.parser = configuration.parser
         self.settings = FilterSettings(
             userDefaults: configuration.userDefaults,
@@ -279,9 +288,49 @@ final class LogStore {
         clearDateRange()
     }
 
-    /// Whether the source can delete the original logs.
+    /// Whether the original logs can be deleted. Not offered while an imported file is shown,
+    /// so it's clear which logs would be deleted.
     var canDeleteSource: Bool {
-        source.canDelete
+        importedSource == nil && originalSource.canDelete
+    }
+
+    /// Error from the last import attempt, shown until dismissed.
+    var importError: String?
+
+    /// Replaces the shown logs with the contents of `url`. The original logs aren't changed.
+    /// The file is read once and kept in memory, so access to it (e.g. a security-scoped URL) can end.
+    func importLogs(from url: URL) async {
+        do {
+            let text = try await Self.readImportedFile(url)
+            await showImported(text: text, fileName: url.lastPathComponent)
+        } catch {
+            importError = error.localizedDescription
+        }
+    }
+
+    /// Replaces the shown logs with `text`, labelled with `fileName`.
+    func showImported(text: String, fileName: String) async {
+        importedSource = .text(text)
+        importedFileName = fileName
+        importError = nil
+        clearLogs()
+        await load()
+    }
+
+    /// Goes back to the logs from the viewer's own source.
+    func showOriginalLogs() async {
+        importedSource = nil
+        importedFileName = nil
+        clearLogs()
+        await load()
+    }
+
+    @concurrent
+    private nonisolated static func readImportedFile(_ url: URL) async throws -> String {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        // Lossy decoding: a few bad bytes in a log shouldn't stop the whole file from opening.
+        return String(decoding: try Data(contentsOf: url), as: UTF8.self)
     }
 
     /// Error from the last attempt to delete the original logs, shown until dismissed.
@@ -290,8 +339,9 @@ final class LogStore {
     /// Deletes the original logs at the source, then clears the viewer.
     /// On failure the entries stay and ``deleteError`` explains why.
     func deleteSourceLogs() async {
+        guard canDeleteSource else { return }
         do {
-            try await source.delete()
+            try await originalSource.delete()
             deleteError = nil
             clearLogs()
         } catch {

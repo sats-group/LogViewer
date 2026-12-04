@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A searchable, filterable list of log entries.
 ///
@@ -13,6 +14,7 @@ public struct LogViewerView: View {
     @State private var store: LogStore
     @State private var isConfirmingClear = false
     @State private var isConfirmingDelete = false
+    @State private var isImportingFile = false
     @State private var isShowingSpecialRules = false
     @State private var isShowingInvalidLines = false
     private let title: String
@@ -101,10 +103,11 @@ public struct LogViewerView: View {
     private var entryCountText: String {
         let total = store.entries.count
         let visible = store.filteredLogs.count
-        if visible == total {
-            return "\(total.formatted()) entries"
-        }
-        return "\(visible.formatted()) of \(total.formatted()) entries"
+        let count = visible == total
+            ? "\(total.formatted()) entries"
+            : "\(visible.formatted()) of \(total.formatted()) entries"
+        guard let fileName = store.importedFileName else { return count }
+        return "\(fileName) · \(count)"
     }
 
     @ViewBuilder
@@ -154,6 +157,18 @@ public struct LogViewerView: View {
             }
 
             Section {
+                Button("Import Log File…", systemImage: "square.and.arrow.down") {
+                    isImportingFile = true
+                }
+
+                if store.importedFileName != nil {
+                    Button("Show Original Logs", systemImage: "arrow.uturn.backward") {
+                        Task { await store.showOriginalLogs() }
+                    }
+                }
+            }
+
+            Section {
                 Button("Special Entry Rules…", systemImage: "flag") {
                     isShowingSpecialRules = true
                 }
@@ -180,7 +195,29 @@ public struct LogViewerView: View {
         } label: {
             Label("More", systemImage: "ellipsis")
         }
-        .help("Sort, share, clear, or delete logs")
+        .help("Sort, share, import, clear, or delete logs")
+        .fileImporter(
+            isPresented: $isImportingFile,
+            allowedContentTypes: [.log, .plainText, .text],
+        ) { result in
+            switch result {
+            case let .success(url):
+                Task { await store.importLogs(from: url) }
+            case let .failure(error):
+                store.importError = error.localizedDescription
+            }
+        }
+        .alert(
+            "Couldn’t Import Logs",
+            isPresented: Binding(
+                get: { store.importError != nil },
+                set: { if !$0 { store.importError = nil } },
+            ),
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(store.importError ?? "")
+        }
         .sheet(isPresented: $isShowingSpecialRules) {
             NavigationStack {
                 SpecialRulesView(store: store)
