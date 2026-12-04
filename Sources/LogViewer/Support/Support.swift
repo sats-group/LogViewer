@@ -44,6 +44,17 @@ extension FormatStyle where Self == Date.VerbatimFormatStyle {
     }
 }
 
+extension SearchFieldPlacement {
+    /// Always-visible search field: in the navigation bar drawer on iOS, in the toolbar on macOS.
+    static var logSearch: SearchFieldPlacement {
+        #if os(macOS)
+            .toolbar
+        #else
+            .navigationBarDrawer(displayMode: .always)
+        #endif
+    }
+}
+
 extension Set {
     mutating func toggle(_ element: Element) {
         if contains(element) {
