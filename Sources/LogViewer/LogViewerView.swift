@@ -36,6 +36,21 @@ public struct LogViewerView: View {
                 }
             }
             .listStyle(.plain)
+            // A bar, not an inset: it moves with the navigation bar and shares its scroll edge effect.
+            .safeAreaBar(edge: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if !store.invalidLines.isEmpty, !store.isInvalidLinesNoticeDismissed {
+                        InvalidLinesNotice(
+                            count: store.invalidLines.count,
+                            onShow: { isShowingInvalidLines = true },
+                            onDismiss: { withAnimation { store.isInvalidLinesNoticeDismissed = true } },
+                        )
+                        .padding(.horizontal)
+                        .transition(.opacity)
+                    }
+                    FiltersBar(store: store)
+                }
+            }
             .overlay { emptyState }
             .onChange(of: store.entriesOrder) {
                 guard let first = store.filteredLogs.first else { return }
@@ -69,23 +84,9 @@ public struct LogViewerView: View {
         }
         .searchable(
             text: $store.searchText,
-            placement: .toolbar,
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: Text("Search messages"),
         )
-        .safeAreaInset(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
-                if !store.invalidLines.isEmpty, !store.isInvalidLinesNoticeDismissed {
-                    InvalidLinesNotice(
-                        count: store.invalidLines.count,
-                        onShow: { isShowingInvalidLines = true },
-                        onDismiss: { withAnimation { store.isInvalidLinesNoticeDismissed = true } },
-                    )
-                    .padding(.horizontal)
-                    .transition(.opacity)
-                }
-                FiltersBar(store: store)
-            }
-        }
         .sheet(isPresented: $isShowingInvalidLines) {
             NavigationStack {
                 InvalidLinesView(lines: store.invalidLines)
@@ -326,5 +327,26 @@ extension LogViewerView {
             source: .text(PreviewData.sampleLog),
             configuration: LogViewerConfiguration(settingsKeyPrefix: nil),
         )
+    }
+}
+
+#Preview("On Tab") {
+    TabView {
+        Tab {
+            NavigationStack {
+                LogViewerView(
+                    source: .text(PreviewData.sampleLog),
+                    configuration: LogViewerConfiguration(settingsKeyPrefix: nil),
+                )
+            }
+        } label: {
+            Label("First", systemImage: "circle")
+        }
+
+        Tab {
+            Text("Placeholder")
+        } label: {
+            Label("Second", systemImage: "square")
+        }
     }
 }
