@@ -279,6 +279,26 @@ final class LogStore {
         clearDateRange()
     }
 
+    /// Whether the source can delete the original logs.
+    var canDeleteSource: Bool {
+        source.canDelete
+    }
+
+    /// Error from the last attempt to delete the original logs, shown until dismissed.
+    var deleteError: String?
+
+    /// Deletes the original logs at the source, then clears the viewer.
+    /// On failure the entries stay and ``deleteError`` explains why.
+    func deleteSourceLogs() async {
+        do {
+            try await source.delete()
+            deleteError = nil
+            clearLogs()
+        } catch {
+            deleteError = error.localizedDescription
+        }
+    }
+
     /// Number of loaded entries whose message matches `pattern`, or `nil` if it isn't a valid regex.
     func matchCount(for pattern: String) -> Int? {
         guard !pattern.isEmpty, let regex = try? Regex(pattern) else { return nil }

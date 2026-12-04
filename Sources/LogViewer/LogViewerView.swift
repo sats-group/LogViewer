@@ -12,6 +12,7 @@ import SwiftUI
 public struct LogViewerView: View {
     @State private var store: LogStore
     @State private var isConfirmingClear = false
+    @State private var isConfirmingDelete = false
     @State private var isShowingSpecialRules = false
     @State private var isShowingInvalidLines = false
     private let title: String
@@ -84,7 +85,7 @@ public struct LogViewerView: View {
         }
         .searchable(
             text: $store.searchText,
-            placement: .navigationBarDrawer(displayMode: .always),
+            placement: .logSearch,
             prompt: Text("Search messages"),
         )
         .sheet(isPresented: $isShowingInvalidLines) {
@@ -169,11 +170,17 @@ public struct LogViewerView: View {
                     isConfirmingClear = true
                 }
                 .disabled(store.entries.isEmpty)
+
+                if store.canDeleteSource {
+                    Button("Delete Original Logs…", systemImage: "trash.slash", role: .destructive) {
+                        isConfirmingDelete = true
+                    }
+                }
             }
         } label: {
             Label("More", systemImage: "ellipsis")
         }
-        .help("Sort, share, or clear logs")
+        .help("Sort, share, clear, or delete logs")
         .sheet(isPresented: $isShowingSpecialRules) {
             NavigationStack {
                 SpecialRulesView(store: store)
@@ -189,6 +196,28 @@ public struct LogViewerView: View {
             }
         } message: {
             Text("This removes all \(store.entries.count.formatted()) entries from the viewer. The original logs aren’t changed.")
+        }
+        .confirmationDialog(
+            "Delete the original logs?",
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .visible,
+        ) {
+            Button("Delete Original Logs", role: .destructive) {
+                Task { await store.deleteSourceLogs() }
+            }
+        } message: {
+            Text("This permanently deletes the logs at their source, not just in the viewer. It can’t be undone.")
+        }
+        .alert(
+            "Couldn’t Delete Logs",
+            isPresented: Binding(
+                get: { store.deleteError != nil },
+                set: { if !$0 { store.deleteError = nil } },
+            ),
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(store.deleteError ?? "")
         }
     }
 

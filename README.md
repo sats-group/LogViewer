@@ -36,7 +36,10 @@ Sources:
 
 - `.file(URL)` reads a UTF-8 file, again on each "Reload Logs".
 - `.text(String)` uses text already in memory.
-- `.custom { try await … }` loads from anywhere else.
+- `.custom { try await … }` loads from anywhere else. Pass `delete:` to let users delete the original logs.
+
+Sources that can delete (`.file` and `.custom` with `delete:`) add "Delete Original Logs…" to the More menu,
+behind a confirmation. `.file` empties the file rather than removing it, so an open logger keeps working.
 
 ## Configuration
 
