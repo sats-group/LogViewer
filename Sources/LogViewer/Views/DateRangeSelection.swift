@@ -12,8 +12,8 @@ struct DateRangeSelection: View {
             Text("Date: \(DateRangeText(store: store).summary)")
                 .lineLimit(1)
         }
-        .buttonStyle(.glassProminent)
-        .tint(store.hasDateRange ? Color.accentColor : Color.clear)
+        .buttonStyle(.glass)
+        .tint(store.hasDateRange ? Color.accentColor : nil)
         .disabled(store.availableDays.isEmpty)
         .accessibilityLabel("Date filter")
         .accessibilityValue(DateRangeText(store: store).summary)

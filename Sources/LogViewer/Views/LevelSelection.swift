@@ -65,8 +65,8 @@ struct LevelSelection: View {
                 .lineLimit(1)
         }
         .menuOrder(.fixed)
-        .buttonStyle(.glassProminent)
-        .tint(selectedLevels == Self.all ? Color.clear : Color.accentColor)
+        .buttonStyle(.glass)
+        .tint(selectedLevels == Self.all ? nil : Color.accentColor)
         .accessibilityLabel("Level filter")
         .accessibilityValue(summary)
     }
@@ -109,6 +109,6 @@ struct LevelSelection: View {
 }
 
 #Preview {
-    @Previewable @State var levels: Set<LogLevel> = LogLevel.atLeast(.warning)
+    @Previewable @State var levels: Set<LogLevel> = Set(LogLevel.allCases)
     LevelSelection(selectedLevels: $levels, counts: [.debug: 30, .info: 15, .warning: 4, .error: 2])
 }
