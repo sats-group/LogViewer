@@ -205,8 +205,8 @@ struct CategorySelectionButton: View {
         } label: {
             label.lineLimit(1)
         }
-        .buttonStyle(.glassProminent)
-        .tint(shownNames.count == categories.count ? Color.clear : Color.accentColor)
+        .buttonStyle(.glass)
+        .tint(shownNames.count == categories.count ? nil : Color.accentColor)
         .popover(isPresented: $isPresented) {
             NavigationStack {
                 SelectionList(excludedCategories: $excludedCategories, categories: categories, counts: counts)
@@ -242,6 +242,22 @@ struct CategorySelectionButton: View {
             excludedCategories: $excluded,
             categories: CategoryItem.sampleCategories,
             counts: ["Networking": 32, "Tracking": 7, "Router": 3],
+        )
+    }
+}
+
+#Preview {
+    VStack {
+        CategorySelectionButton(
+            excludedCategories: .constant([]),
+            categories: CategoryItem.sampleCategories,
+            counts: [:]
+        )
+
+        CategorySelectionButton(
+            excludedCategories: .constant(["Router"]),
+            categories: CategoryItem.sampleCategories,
+            counts: [:]
         )
     }
 }

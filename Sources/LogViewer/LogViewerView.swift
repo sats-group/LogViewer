@@ -13,6 +13,7 @@ public struct LogViewerView: View {
     @State private var store: LogStore
     @State private var isConfirmingClear = false
     @State private var isShowingSpecialRules = false
+    @State private var isShowingInvalidLines = false
     private let title: String
 
     public init(source: LogSource, configuration: LogViewerConfiguration = LogViewerConfiguration()) {
@@ -35,6 +36,21 @@ public struct LogViewerView: View {
                 }
             }
             .listStyle(.plain)
+            // A bar, not an inset: it moves with the navigation bar and shares its scroll edge effect.
+            .safeAreaBar(edge: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if !store.invalidLines.isEmpty, !store.isInvalidLinesNoticeDismissed {
+                        InvalidLinesNotice(
+                            count: store.invalidLines.count,
+                            onShow: { isShowingInvalidLines = true },
+                            onDismiss: { withAnimation { store.isInvalidLinesNoticeDismissed = true } },
+                        )
+                        .padding(.horizontal)
+                        .transition(.opacity)
+                    }
+                    FiltersBar(store: store)
+                }
+            }
             .overlay { emptyState }
             .onChange(of: store.entriesOrder) {
                 guard let first = store.filteredLogs.first else { return }
@@ -68,11 +84,13 @@ public struct LogViewerView: View {
         }
         .searchable(
             text: $store.searchText,
-            placement: .toolbar,
+            placement: .navigationBarDrawer(displayMode: .always),
             prompt: Text("Search messages"),
         )
-        .safeAreaInset(edge: .bottom) {
-            FiltersBar(store: store)
+        .sheet(isPresented: $isShowingInvalidLines) {
+            NavigationStack {
+                InvalidLinesView(lines: store.invalidLines)
+            }
         }
         .navigationTitle(title)
         .navigationSubtitle(entryCountText)
@@ -104,6 +122,130 @@ public struct LogViewerView: View {
         }
     }
 
+    private var moreMenu: some View {
+        Menu {
+            Picker(selection: $store.entriesOrder) {
+                Text("Oldest First").tag(Order.fromOldToNew)
+                Text("Newest First").tag(Order.fromNewToOld)
+            } label: {
+                Label("Sort", systemImage: "arrow.up.arrow.down")
+            }
+            .pickerStyle(.menu)
+
+            Section {
+                ShareLink(
+                    item: LogExport(entries: store.entries),
+                    preview: SharePreview("Logs (\(store.entries.count) entries)"),
+                ) {
+                    Label("Share All Logs", systemImage: "square.and.arrow.up")
+                }
+                .disabled(store.entries.isEmpty)
+
+                if store.hasActiveFilters {
+                    ShareLink(
+                        item: LogExport(entries: store.filteredLogs),
+                        preview: SharePreview("Logs (\(store.filteredLogs.count) entries)"),
+                    ) {
+                        Label("Share Visible Logs (\(store.filteredLogs.count))", systemImage: "line.3.horizontal.decrease")
+                    }
+                    .disabled(store.filteredLogs.isEmpty)
+                }
+            }
+
+            Section {
+                Button("Special Entry Rules…", systemImage: "flag") {
+                    isShowingSpecialRules = true
+                }
+
+                if !store.invalidLines.isEmpty {
+                    Button("Invalid Lines (\(store.invalidLines.count))…", systemImage: "exclamationmark.triangle") {
+                        isShowingInvalidLines = true
+                    }
+                }
+            }
+
+            Section {
+                Button("Clear Logs", systemImage: "trash", role: .destructive) {
+                    isConfirmingClear = true
+                }
+                .disabled(store.entries.isEmpty)
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .help("Sort, share, or clear logs")
+        .sheet(isPresented: $isShowingSpecialRules) {
+            NavigationStack {
+                SpecialRulesView(store: store)
+            }
+        }
+        .confirmationDialog(
+            "Clear all logs?",
+            isPresented: $isConfirmingClear,
+            titleVisibility: .visible,
+        ) {
+            Button("Clear Logs", role: .destructive) {
+                store.clearLogs()
+            }
+        } message: {
+            Text("This removes all \(store.entries.count.formatted()) entries from the viewer. The original logs aren’t changed.")
+        }
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if let loadError = store.loadError {
+            ContentUnavailableView {
+                Label("Couldn’t Load Logs", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(loadError)
+            } actions: {
+                Button("Try Again") { Task { await store.load() } }
+                    .buttonStyle(.borderedProminent)
+            }
+        } else if !store.hasLoaded {
+            ProgressView("Loading Logs…")
+        } else if store.entries.isEmpty, !store.invalidLines.isEmpty {
+            ContentUnavailableView {
+                Label("No Readable Logs", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text("None of the lines could be read as log entries.")
+            } actions: {
+                Button("Show Invalid Lines") { isShowingInvalidLines = true }
+                    .buttonStyle(.borderedProminent)
+                Button("Reload Logs") { Task { await store.load() } }
+                    .disabled(store.isLoading)
+            }
+        } else if store.entries.isEmpty {
+            ContentUnavailableView {
+                Label("No Logs", systemImage: "doc.text")
+            } description: {
+                Text("The log list is empty.")
+            } actions: {
+                Button("Reload Logs") { Task { await store.load() } }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(store.isLoading)
+            }
+        } else if store.filteredLogs.isEmpty {
+            if !store.searchText.isEmpty {
+                ContentUnavailableView.search(text: store.searchText)
+            } else {
+                ContentUnavailableView {
+                    Label("No Matching Logs", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("No entries match the current filters.")
+                } actions: {
+                    Button("Clear Filters") { store.clearFilters() }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Entry context menu
+
+extension LogViewerView {
     @ViewBuilder
     private func contextMenu(for entry: LogEntry) -> some View {
         filterActions(for: entry)
@@ -177,109 +319,6 @@ public struct LogViewerView: View {
             }
         }
     }
-
-    private var moreMenu: some View {
-        Menu {
-            Picker(selection: $store.entriesOrder) {
-                Text("Oldest First").tag(Order.fromOldToNew)
-                Text("Newest First").tag(Order.fromNewToOld)
-            } label: {
-                Label("Sort", systemImage: "arrow.up.arrow.down")
-            }
-            .pickerStyle(.menu)
-
-            Section {
-                ShareLink(
-                    item: LogExport(entries: store.entries),
-                    preview: SharePreview("Logs (\(store.entries.count) entries)"),
-                ) {
-                    Label("Share All Logs", systemImage: "square.and.arrow.up")
-                }
-                .disabled(store.entries.isEmpty)
-
-                if store.hasActiveFilters {
-                    ShareLink(
-                        item: LogExport(entries: store.filteredLogs),
-                        preview: SharePreview("Logs (\(store.filteredLogs.count) entries)"),
-                    ) {
-                        Label("Share Visible Logs (\(store.filteredLogs.count))", systemImage: "line.3.horizontal.decrease")
-                    }
-                    .disabled(store.filteredLogs.isEmpty)
-                }
-            }
-
-            Section {
-                Button("Special Entry Rules…", systemImage: "flag") {
-                    isShowingSpecialRules = true
-                }
-            }
-
-            Section {
-                Button("Clear Logs", systemImage: "trash", role: .destructive) {
-                    isConfirmingClear = true
-                }
-                .disabled(store.entries.isEmpty)
-            }
-        } label: {
-            Label("More", systemImage: "ellipsis")
-        }
-        .help("Sort, share, or clear logs")
-        .sheet(isPresented: $isShowingSpecialRules) {
-            NavigationStack {
-                SpecialRulesView(store: store)
-            }
-        }
-        .confirmationDialog(
-            "Clear all logs?",
-            isPresented: $isConfirmingClear,
-            titleVisibility: .visible,
-        ) {
-            Button("Clear Logs", role: .destructive) {
-                store.clearLogs()
-            }
-        } message: {
-            Text("This removes all \(store.entries.count.formatted()) entries from the viewer. The original logs aren’t changed.")
-        }
-    }
-
-    @ViewBuilder
-    private var emptyState: some View {
-        if let loadError = store.loadError {
-            ContentUnavailableView {
-                Label("Couldn’t Load Logs", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(loadError)
-            } actions: {
-                Button("Try Again") { Task { await store.load() } }
-                    .buttonStyle(.borderedProminent)
-            }
-        } else if !store.hasLoaded {
-            ProgressView("Loading Logs…")
-        } else if store.entries.isEmpty {
-            ContentUnavailableView {
-                Label("No Logs", systemImage: "doc.text")
-            } description: {
-                Text("The log list is empty.")
-            } actions: {
-                Button("Reload Logs") { Task { await store.load() } }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(store.isLoading)
-            }
-        } else if store.filteredLogs.isEmpty {
-            if !store.searchText.isEmpty {
-                ContentUnavailableView.search(text: store.searchText)
-            } else {
-                ContentUnavailableView {
-                    Label("No Matching Logs", systemImage: "line.3.horizontal.decrease.circle")
-                } description: {
-                    Text("No entries match the current filters.")
-                } actions: {
-                    Button("Clear Filters") { store.clearFilters() }
-                        .buttonStyle(.borderedProminent)
-                }
-            }
-        }
-    }
 }
 
 #Preview {
@@ -288,5 +327,26 @@ public struct LogViewerView: View {
             source: .text(PreviewData.sampleLog),
             configuration: LogViewerConfiguration(settingsKeyPrefix: nil),
         )
+    }
+}
+
+#Preview("On Tab") {
+    TabView {
+        Tab {
+            NavigationStack {
+                LogViewerView(
+                    source: .text(PreviewData.sampleLog),
+                    configuration: LogViewerConfiguration(settingsKeyPrefix: nil),
+                )
+            }
+        } label: {
+            Label("First", systemImage: "circle")
+        }
+
+        Tab {
+            Text("Placeholder")
+        } label: {
+            Label("Second", systemImage: "square")
+        }
     }
 }

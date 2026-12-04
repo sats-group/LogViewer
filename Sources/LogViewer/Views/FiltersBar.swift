@@ -7,8 +7,10 @@ struct FiltersBar: View {
     var body: some View {
         ScrollView(.horizontal) {
             HStack {
-                // First, so it keeps its place while the other chips come and go.
+                // First, so they keep their place while the other chips come and go.
                 FilterSettingsMenu(store: store)
+
+                SavedSearchesMenu(store: store)
 
                 if store.hasActiveFilters {
                     Button {

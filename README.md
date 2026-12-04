@@ -53,13 +53,24 @@ LogViewerView(
 
 ## Log format
 
-`DefaultLogParser` reads lines like:
+`DefaultLogParser` reads entries that start with a line like:
 
 ```
 [2026-10-20 09:45:54.123][👨‍💻DEBUG] {Category} Message with an optional [91B120B0] trace ID
 ```
 
+An entry runs until the next such line, so multi-line messages (pretty-printed payloads, error
+details) stay together.
+
+Lines that can't be read are left out of the list instead of failing the whole load. These are
+lines that start like an entry but have a bad timestamp, an unknown level or no category, the lines
+that follow them, and lines before the first entry. When there are any, a small notice above the
+filters says how many. Tapping it (or More → "Invalid Lines…") lists each line with its line number
+and reason, and exports them as a text file for debugging.
+
 For another format, implement `LogParser` (`func parse(_ text: String) throws -> [LogEntry]`).
+To report skipped lines too, also implement `parseWithInvalidLines(_:)`, which returns a
+`LogParseResult` with the entries and `InvalidLogLine`s.
 
 ## Special entry rules
 
@@ -69,6 +80,17 @@ add, edit, enable, reorder and delete them. Rules are saved in `UserDefaults`.
 
 `LogViewerConfiguration.defaultSpecialRules` is the starting list (`[.appLaunch]` by default), used
 until the user changes it. Deleted defaults can be brought back with "Restore Default Rules".
+
+## Saved searches
+
+The bookmark button in the filter bar saves the current filters under a name: search text, categories,
+levels, trace ID and date range. Picking a saved search applies its filters again. While one is
+applied, the button shows its name, and "Edited" once the filters change, with an "Update" item to
+save the changes. "Manage Saved Searches…" lets users rename, update, reorder and delete them.
+
+Categories are stored as "only these" or "hide these", whichever is shorter, so a search like "only
+Networking" keeps hiding categories that only appear in later logs. Saved searches are kept in
+`UserDefaults` under `settingsKeyPrefix`, like the other settings.
 
 ## Demo app
 
@@ -98,3 +120,7 @@ Format and lint (configured by `.swiftformat` and `.swiftlint.yml`):
 ```bash
 swiftformat . && swiftlint
 ```
+
+## License
+
+LogViewer is available under the MIT license. See [LICENSE](LICENSE) for details.

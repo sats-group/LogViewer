@@ -27,11 +27,17 @@ enum Pasteboard {
 }
 
 extension FormatStyle where Self == Date.VerbatimFormatStyle {
-    /// Fixed `HH:mm:ss.SSS` in the current time zone. Verbatim (not locale-aware) so the decimal
-    /// separator is always `.`, matching the raw log timestamps regardless of the device region.
-    static var logTime: Date.VerbatimFormatStyle {
-        Date.VerbatimFormatStyle(
-            format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits).\(secondFraction: .fractional(3))",
+    /// Fixed `HH:mm:ss.SSS`, or `HH:mm:ss` without milliseconds, in the current time zone. Verbatim
+    /// (not locale-aware) so the decimal separator is always `.`, matching the raw log timestamps
+    /// regardless of the device region.
+    nonisolated static func logTime(milliseconds: Bool) -> Date.VerbatimFormatStyle {
+        let time: Date.FormatString = if milliseconds {
+            "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits).\(secondFraction: .fractional(3))"
+        } else {
+            "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)"
+        }
+        return Date.VerbatimFormatStyle(
+            format: time,
             timeZone: .current,
             calendar: Calendar(identifier: .gregorian),
         )

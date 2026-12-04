@@ -27,7 +27,7 @@ struct LogEntryRow: View {
 
                     Spacer(minLength: 8)
 
-                    Text(entry.date, format: .logTime)
+                    Text(entry.date, format: .logTime(milliseconds: entry.hasFractionalSeconds))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }

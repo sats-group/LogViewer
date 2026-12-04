@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// One parsed log line.
+/// One parsed log entry: a header line plus any continuation lines that follow it.
 public nonisolated struct LogEntry: Identifiable, Sendable {
-    /// 1-based line number in the source text; unique per entry.
+    /// 1-based line number of the entry's header line in the source text; unique per entry.
     public let lineNumber: Int
-    /// The original, unparsed line. Used for copying and sharing.
+    /// The original, unparsed text of the entry, including continuation lines. Used for copying and sharing.
     public let rawLine: String
     public let date: Date
+    /// Whether the source timestamp had fractional seconds. When it didn't, times are shown without
+    /// milliseconds, since they would always read `.000`.
+    public let hasFractionalSeconds: Bool
     public let level: LogLevel
     public let category: String
     public let message: String
-    /// Identifier tying related entries together (e.g. a network request), if the line has one.
+    /// Identifier tying related entries together (e.g. a network request), if the header line has one.
     public let traceID: String?
     /// Set when the entry matched a ``SpecialEntryRule``; such entries render as a divider.
     public let specialEntryStyle: SpecialEntryStyle?
@@ -19,6 +22,7 @@ public nonisolated struct LogEntry: Identifiable, Sendable {
         lineNumber: Int,
         rawLine: String,
         date: Date,
+        hasFractionalSeconds: Bool = true,
         level: LogLevel,
         category: String,
         message: String,
@@ -28,6 +32,7 @@ public nonisolated struct LogEntry: Identifiable, Sendable {
         self.lineNumber = lineNumber
         self.rawLine = rawLine
         self.date = date
+        self.hasFractionalSeconds = hasFractionalSeconds
         self.level = level
         self.category = category
         self.message = message
@@ -45,6 +50,7 @@ public nonisolated struct LogEntry: Identifiable, Sendable {
             lineNumber: lineNumber,
             rawLine: rawLine,
             date: date,
+            hasFractionalSeconds: hasFractionalSeconds,
             level: level,
             category: category,
             message: message,
